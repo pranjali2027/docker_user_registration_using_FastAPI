@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16
+    container_name: user-management-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_local_password}
+      POSTGRES_DB: UserDetails
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d UserDetails"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  app:
+    build: .
+    image: docker-user-management-system:1.0
+    container_name: user-management-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://admin:${POSTGRES_PASSWORD:-change_this_local_password}@db:5432/UserDetails
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+volumes:
+  postgres_data:
+
+networks:
+  backend:
+    driver: bridge
